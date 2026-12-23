@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NineShop – Teile für deinen E-Scooter</title>
+<style>
+[hidden]{display:none!important}
+:root{color-scheme:light;--bg:#eef0f2;--card:#fff;--ink:#14171a;--mut:#58606a;--line:#c9ced4;--hi:#ffd400;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#15181b;--card:#1f2327;--ink:#f1f3f5;--mut:#a5aeb8;--line:#3a4148}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:24px 16px 40px}
+h1{font:800 clamp(3rem,15vw,5.5rem)/.9 "Arial Narrow",Impact,system-ui,sans-serif;margin:0}
+.stripe{height:10px;margin:14px 0;background:repeating-linear-gradient(-45deg,var(--hi) 0 14px,#14171a 14px 28px)}
+.p{display:flex;flex-wrap:wrap;gap:14px;align-items:center;background:var(--card);border-bottom:1px solid var(--line);padding:16px}
+.p>div{flex:1;flex-basis:220px;min-width:0}
+h2{margin:0;font-size:1.1rem}
+h3{margin:28px 0 8px;font-size:1.4rem}
+p{margin:4px 0;color:var(--mut)}
+img,video{display:block;width:100%;max-width:320px;margin-bottom:10px}
+input,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);padding:10px;width:100%}
+label{display:block;margin-top:16px}
+button{width:100%;margin-top:20px;padding:16px;border:0;background:var(--hi);color:#14171a;font:700 1.1rem system-ui,sans-serif;cursor:pointer}
+.p button,.row button{width:auto;margin:0;padding:10px 14px;font-size:1rem}
+.row{display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0}
+.row span{flex:1}
+:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+#msg{color:var(--ink);font-weight:600}
+#korb{position:fixed;z-index:5;top:calc(env(safe-area-inset-top,0px) + 10px);right:12px;width:auto;margin:0;padding:10px 14px;border:2px solid #14171a;border-radius:8px}
+</style>
+</head>
+<body>
+<main>
+<button type="button" id="korb" aria-label="Zum Warenkorb" onclick="document.getElementById('korbtitel').scrollIntoView({behavior:'smooth'})">🛒 <span id="anzahl">0</span></button>
+<h1>NineShop</h1>
+<div class="stripe"></div>
+<p>3D-gedruckte Teile für deinen Scooter, in Schwarz. Lege Teile in den Warenkorb und bestelle per WhatsApp. Bezahlt wird mit PayPal.</p>
+<section id="list"></section>
+<h3 id="korbtitel">Warenkorb</h3>
+<div id="cart"></div>
+<form id="form">
+<label>Vor- und Nachname<input name="Name" autocomplete="name" required></label>
+<label>Straße und Hausnummer<input name="Straße" autocomplete="street-address" required></label>
+<label>Postleitzahl<input name="PLZ" autocomplete="postal-code" required></label>
+<label>Wohnort<input name="Ort" autocomplete="address-level2" required></label>
+<label>Scooter-Modell<input name="Scooter" required></label>
+<label>Hinweis (freiwillig)<textarea name="Hinweis" rows="3"></textarea></label>
+<p>Deine Angaben gehen nur in deine WhatsApp-Nachricht an NineShop.</p>
+<button>Bestellen</button>
+</form>
+<p id="msg" role="status"></p>
+<p><a id="send" target="_blank" rel="noopener" hidden>WhatsApp nicht geöffnet? Hier tippen.</a></p>
+<p id="pay" hidden style="padding:16px;background:#0070ba;color:#fff;font-weight:700;overflow-wrap:anywhere"></p>
+</main>
+<script>
+const NUMMER = "4915781934550";
+const PAYPAL = "gvater021@gmail.com";
+const PREISE = [13, 15, 15, 12];
+const VERSAND = 5.19;
+const PRODUKTE = [
+ ["Klappbarer Kennzeichenhalter","Für Segway ZT3 Pro. Befestigung mit 4 Schrauben."],
+ ["Vorderes Schutzblech","Für KuKirin G4, G2 Max und G2 Master.","vorne.jpg"],
+ ["Hinteres Schutzblech","Für KuKirin G2, G2 Max und G2 Master.","hinten.jpg"],
+ ["Seitliche Kennzeichenhalterung","Für Ninebot Max G3.","g3.jpg","video.mp4"]
+];
+const euro = n => n.toFixed(2).replace('.',',')+' €';
+const $=id=>document.getElementById(id), menge=PRODUKTE.map(()=>0);
+const summe=()=>menge.reduce((s,m,i)=>s+m*PREISE[i],VERSAND);
+function el(tag,text,fn){const e=document.createElement(tag);e.textContent=text;if(fn){e.type='button';e.onclick=fn}return e}
+function zurueck(){$('send').hidden=true;$('pay').hidden=true;$('msg').textContent=''}
+function zeige(){
+ $('anzahl').textContent=menge.reduce((a,b)=>a+b,0);
+ $('cart').replaceChildren();zurueck();
+ menge.forEach((m,i)=>{if(!m)return;
+  const r=el('div','');r.className='row';
+  const minus=el('button','−',()=>{menge[i]--;zeige()}),plus=el('button','+',()=>{menge[i]=Math.min(20,m+1);zeige()});
+  r.append(el('span',m+' × '+PRODUKTE[i][0]),minus,plus);$('cart').append(r);
+ });
+ if(!$('cart').children.length)$('cart').append(el('p','Noch leer. Lege oben ein Teil hinein.'));
+ else $('cart').append(el('p','Versand mit Hermes: '+euro(VERSAND)),el('h2','Gesamt: '+euro(summe())));
+}
+PRODUKTE.forEach(([n,t,bild,film],i)=>{
+ const d=el('div',''),info=el('div','');d.className='p';
+ info.append(el('h2',n),el('p',t),el('p',euro(PREISE[i])));
+ if(film){const v=el('video','');v.src=film;v.poster=bild;v.controls=true;v.muted=true;v.playsInline=true;v.preload='none';info.prepend(v)}
+ else if(bild){const f=el('img','');f.src=bild;f.alt=n+' am Scooter';info.prepend(f)}
+ d.append(info,el('button','In den Warenkorb',()=>{menge[i]=Math.min(20,menge[i]+1);zeige()}));$('list').append(d);
+});
+$('form').oninput=zurueck;
+$('form').onsubmit=e=>{
+ e.preventDefault();
+ const pos=PRODUKTE.map((p,i)=>menge[i]?menge[i]+' × '+p[0]:'').filter(Boolean);
+ if(!pos.length){$('msg').textContent='Dein Warenkorb ist leer. Lege zuerst ein Teil hinein.';return}
+ const daten=[...new FormData($('form'))].filter(x=>x[1].trim()).map(x=>x[0]+': '+x[1].trim());
+ daten.push('Summe inkl. Versand: '+euro(summe()));
+ $('pay').textContent='Bitte sende '+euro(summe())+' mit PayPal (Waren und Dienstleistungen) an '+PAYPAL;$('pay').hidden=false;
+ const url='https://wa.me/'+NUMMER+'?text='+encodeURIComponent(['Hallo NineShop, ich möchte bestellen:',...pos,'',...daten].join('\n'));
+ $('send').href=url;$('send').hidden=false;
+ $('msg').textContent='Fast fertig: Tippe in WhatsApp auf Senden.';
+ window.open(url,'_blank','noopener');
+};
+zeige();
+</script>
+</body>
+</html>
